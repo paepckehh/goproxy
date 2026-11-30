@@ -713,7 +713,16 @@ func (p *Proxy) serveFetchError(w http.ResponseWriter, err error, mod, ver strin
 			"took", time.Since(start).Round(time.Millisecond), "err", se.body)
 		w.Header().Set("Cache-Control", "no-store")
 		http.Error(w, "goproxy: "+se.body, se.code)
-		p.stats.UpstreamStatus(mod, ver, string(kind), se.code, time.Since(start))
+		// A non-200 upstream status is not a proxy failure: a 404/410 for a
+		// version the upstream does not have is normal traversal, and the
+		// client asked for something that does not exist. Record it as a
+		// neutral "upstream" result so the dashboard does not flag routine
+		// traversal as an error; only 5xx (a real upstream fault) is an error.
+		if se.code >= 500 {
+			p.stats.Error(mod, string(kind), se.body)
+		} else {
+			p.stats.UpstreamStatus(mod, ver, string(kind), se.code, time.Since(start))
+		}
 		return
 	}
 	var ve *verifyError

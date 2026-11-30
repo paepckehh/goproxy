@@ -225,7 +225,9 @@ function eventChip(result) {
     case "maintenance": return '<span class="chip nb">maintenance</span>';
     case "verify-failed": return '<span class="chip bad">tampered</span>';
     case "error": return '<span class="chip bad">error</span>';
-    case "upstream": return '<span class="chip bad">upstream</span>';
+    // A non-200 upstream status (404/410 for a version that does not exist,
+    // etc.) is routine traversal, not a proxy failure: warn, not bad.
+    case "upstream": return '<span class="chip warn">upstream</span>';
     default: return '<span class="chip ok">info</span>';
   }
 }

@@ -59,3 +59,32 @@ func TestWithClientStats(t *testing.T) {
 		t.Errorf("tracked = %d, want only the module client", n)
 	}
 }
+
+// TestClientTraffic pins which request paths count as client (build) traffic
+// worth attributing to a client. Monitoring, dashboard and static assets are
+// excluded; module and sumdb traffic is included.
+func TestClientTraffic(t *testing.T) {
+	t.Parallel()
+	tests := []struct {
+		path string
+		want bool
+	}{
+		{"/example.com/m/@v/v1.0.0.mod", true},
+		{"/example.com/m/@v/list", true},
+		{"/example.com/m/@latest", true},
+		{"/sumdb/sum.golang.org/latest", true},
+		{"/", false},
+		{"/index.html", false},
+		{"/favicon.ico", false},
+		{"/healthz", false},
+		{"/api/dashboard", false},
+		{"/api/history", false},
+		{"/api/events", false},
+		{"/static/app.js", false},
+	}
+	for _, tc := range tests {
+		if got := clientTraffic(tc.path); got != tc.want {
+			t.Errorf("clientTraffic(%q) = %v, want %v", tc.path, got, tc.want)
+		}
+	}
+}
